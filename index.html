@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Process State Visualizer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        .state-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease-in-out;
+            border: 3px solid transparent;
+            font-weight: 600;
+            color: #1f2937;
+            text-align: center;
+        }
+        .state-circle.active {
+            transform: scale(1.1);
+            border-color: #4c1d95;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .arrow-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 10;
+        }
+        .arrow-line {
+            width: 120px;
+            height: 4px;
+            background-color: #6b7280;
+            position: relative;
+            transform-origin: left;
+            transition: all 0.5s ease-in-out;
+            opacity: 0;
+        }
+        .arrow-line.active {
+            opacity: 1;
+        }
+        .arrow-head {
+            width: 0;
+            height: 0;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+            border-left: 10px solid #6b7280;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center p-4">
+
+    <!-- Main application container -->
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-4xl mx-auto border-t-8 border-purple-500">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2 text-center">Process State Visualizer</h1>
+        <p class="text-gray-600 mb-8 text-center">Enter a program description to simulate its execution.</p>
+        
+        <!-- Program input section -->
+        <div class="mb-6 flex flex-col sm:flex-row gap-4 items-center">
+            <input type="text" id="program-input" placeholder="e.g., 'Perform an I/O operation'" class="flex-grow p-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500">
+            <button id="run-button" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-full shadow-lg transition-all duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-purple-300">
+                Run Program
+            </button>
+        </div>
+
+        <!-- Process state diagram layout -->
+        <div class="flex flex-col items-center justify-center space-y-8">
+            <div id="new-state" class="state-circle bg-gray-300">New</div>
+            <div class="arrow-container flex-col">
+                <div id="arrow-new-ready" class="arrow-line h-16 w-1"></div>
+                <div class="arrow-head rotate-90" style="border-left-color: #6b7280;"></div>
+            </div>
+
+            <div id="ready-state" class="state-circle bg-blue-300">Ready</div>
+
+            <div class="flex flex-row items-center justify-center space-x-12">
+                <div class="flex flex-col items-center">
+                    <div class="arrow-container flex-col">
+                        <div id="arrow-ready-running" class="arrow-line h-16 w-1"></div>
+                        <div class="arrow-head rotate-90" style="border-left-color: #6b7280;"></div>
+                    </div>
+                    <div id="running-state" class="state-circle bg-yellow-300">Running</div>
+                </div>
+                <div class="flex flex-col items-center">
+                    <div class="arrow-container flex-col">
+                        <div id="arrow-ready-blocked" class="arrow-line h-16 w-1"></div>
+                        <div class="arrow-head rotate-90" style="border-left-color: #6b7280;"></div>
+                    </div>
+                    <div id="blocked-state" class="state-circle bg-red-300">Blocked</div>
+                </div>
+            </div>
+
+            <div class="flex flex-row items-center justify-center space-x-12">
+                <div class="arrow-container flex-col">
+                    <div id="arrow-blocked-terminated" class="arrow-line h-16 w-1"></div>
+                    <div class="arrow-head rotate-90" style="border-left-color: #6b7280;"></div>
+                </div>
+                <div id="terminated-state" class="state-circle bg-green-300">Terminated</div>
+            </div>
+            
+            <!-- Adding missing arrow elements for the correct transitions -->
+            <div class="arrow-container flex-col" style="position: absolute; top: 400px; left: calc(50% + 150px); transform: rotate(180deg);">
+                <div id="arrow-running-blocked" class="arrow-line h-16 w-1"></div>
+                <div class="arrow-head rotate-90" style="border-left-color: #6b7280;"></div>
+            </div>
+            <div class="arrow-container flex-col" style="position: absolute; top: 400px; left: calc(50% - 150px); transform: rotate(180deg);">
+                <div id="arrow-running-terminated" class="arrow-line h-16 w-1"></div>
+                <div class="arrow-head rotate-90" style="border-left-color: #6b7280;"></div>
+            </div>
+            <div class="arrow-container flex-col" style="position: absolute; top: 550px; left: calc(50% + 100px); transform: rotate(180deg);">
+                <div id="arrow-blocked-ready" class="arrow-line h-16 w-1"></div>
+                <div class="arrow-head rotate-90" style="border-left-color: #6b7280;"></div>
+            </div>
+        </div>
+
+        <!-- Current state display -->
+        <div class="text-2xl font-bold text-gray-700 mt-8 mb-6 text-center" id="status-message">
+            Current State: New
+        </div>
+
+        <!-- Control buttons -->
+        <div id="button-container" class="flex flex-wrap justify-center gap-4 mt-4">
+            <!-- Buttons will be rendered here dynamically -->
+        </div>
+
+        <button id="reset-button" class="mt-8 bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-gray-300" style="display: none;">
+            Reset
+        </button>
+
+        <!-- New section for LLM output -->
+        <div class="mt-12 p-6 bg-gray-50 rounded-lg shadow-inner">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">State Description ✨</h2>
+            <div id="llm-output" class="text-gray-700">
+                Click a button above to start the process, then click ✨ Get State Details ✨ to learn more about the current state.
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        const stateElements = {
+            'New': document.getElementById('new-state'),
+            'Ready': document.getElementById('ready-state'),
+            'Running': document.getElementById('running-state'),
+            'Blocked': document.getElementById('blocked-state'),
+            'Terminated': document.getElementById('terminated-state'),
+        };
+        const statusMessage = document.getElementById('status-message');
+        const programInput = document.getElementById('program-input');
+        const runButton = document.getElementById('run-button');
+        const buttonContainer = document.getElementById('button-container');
+        const resetButton = document.getElementById('reset-button');
+        const llmOutput = document.getElementById('llm-output');
+
+        const stateTransitions = {
+            'New': [{ text: 'Admit', nextState: 'Ready', arrowId: 'arrow-new-ready' }],
+            'Ready': [
+                { text: 'Dispatch', nextState: 'Running', arrowId: 'arrow-ready-running' }
+            ],
+            'Running': [{ text: 'Event Occurrence', nextState: 'Blocked', arrowId: 'arrow-running-blocked' },
+                        { text: 'Complete', nextState: 'Terminated', arrowId: 'arrow-running-terminated'}],
+            'Blocked': [
+                { text: 'Exit', nextState: 'Terminated', arrowId: 'arrow-blocked-terminated' },
+                { text: 'Re-admit', nextState: 'Ready', arrowId: 'arrow-blocked-ready' }
+            ],
+            'Terminated': [],
+        };
+
+        const arrowElements = {
+            'arrow-new-ready': document.getElementById('arrow-new-ready'),
+            'arrow-ready-running': document.getElementById('arrow-ready-running'),
+            'arrow-ready-blocked': document.getElementById('arrow-ready-blocked'),
+            'arrow-running-blocked': document.getElementById('arrow-running-blocked'),
+            'arrow-running-terminated': document.getElementById('arrow-running-terminated'),
+            'arrow-blocked-terminated': document.getElementById('arrow-blocked-terminated'),
+            'arrow-blocked-ready': document.getElementById('arrow-blocked-ready'),
+        };
+
+        let currentState = 'New';
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+        async function getStateDescription() {
+            llmOutput.textContent = 'Generating description...';
+
+            const userPrompt = `Provide a concise, single-paragraph explanation of the "${currentState}" state in a process state diagram. Explain what this state represents and why a process would be in this state.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: {
+                    parts: [{ text: "Act as a knowledgeable computer science professor. Provide a concise, single-paragraph summary of the key findings about the given state." }]
+                }
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                llmOutput.textContent = text || 'Failed to generate description.';
+
+            } catch (error) {
+                console.error('Error fetching state description:', error);
+                llmOutput.textContent = 'Error generating description. Please try again.';
+            }
+        }
+
+        function renderButtons() {
+            buttonContainer.innerHTML = '';
+            
+            // Add the LLM button
+            const llmButton = document.createElement('button');
+            llmButton.textContent = '✨ Get State Details ✨';
+            llmButton.className = 'bg-sky-500 hover:bg-sky-600 text-white font-bold py-3 px-6 rounded-full shadow-lg transition-all duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-sky-300';
+            llmButton.onclick = getStateDescription;
+            buttonContainer.appendChild(llmButton);
+
+            if (currentState === 'Terminated') {
+                resetButton.style.display = 'block';
+                return;
+            }
+
+            const transitions = stateTransitions[currentState];
+            transitions.forEach(transition => {
+                const button = document.createElement('button');
+                button.textContent = transition.text;
+                button.className = 'bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-full shadow-lg transition-all duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-purple-300';
+                button.onclick = () => transitionTo(transition.nextState, transition.arrowId);
+                buttonContainer.appendChild(button);
+            });
+
+            if (currentState === 'Running' || currentState === 'Blocked') {
+                const nextStateButton = document.createElement('button');
+                nextStateButton.textContent = 'Next Step';
+                nextStateButton.className = 'bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-full shadow-lg transition-all duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-green-300';
+                nextStateButton.onclick = () => {
+                    const programText = programInput.value.toLowerCase();
+                    if (programText.includes('io') || programText.includes('wait') || programText.includes('user')) {
+                        transitionTo('Blocked', 'arrow-running-blocked');
+                    } else {
+                        transitionTo('Terminated', 'arrow-running-terminated');
+                    }
+                };
+                buttonContainer.appendChild(nextStateButton);
+            }
+
+            resetButton.style.display = 'none';
+        }
+
+        function updateUI() {
+            Object.values(stateElements).forEach(el => {
+                if(el) { // Added check for null element
+                    el.classList.remove('active');
+                }
+            });
+            if(stateElements[currentState]) { // Added check for null element
+                stateElements[currentState].classList.add('active');
+            }
+            statusMessage.textContent = `Current State: ${currentState}`;
+            renderButtons();
+            llmOutput.textContent = 'Enter a program description above, then click Run Program to start the simulation.';
+        }
+
+        function transitionTo(newState, arrowId) {
+            Object.values(arrowElements).forEach(el => {
+                if(el) { // Added check for null element
+                    el.classList.remove('active');
+                }
+            });
+            if (arrowId && arrowElements[arrowId]) {
+                arrowElements[arrowId].classList.add('active');
+            }
+            currentState = newState;
+            updateUI();
+        }
+
+        runButton.onclick = () => {
+            if (currentState !== 'New') {
+                // If the process is not in the New state, reset it first.
+                transitionTo('New');
+            }
+            setTimeout(() => {
+                transitionTo('Ready', 'arrow-new-ready');
+            }, 1000); // Simulate an "Admit" delay
+            setTimeout(() => {
+                transitionTo('Running', 'arrow-ready-running');
+            }, 2000); // Simulate a "Dispatch" delay
+        };
+
+        resetButton.onclick = () => {
+            currentState = 'New';
+            Object.values(arrowElements).forEach(el => {
+                if(el) { // Added check for null element
+                    el.classList.remove('active');
+                }
+            });
+            updateUI();
+        };
+
+        // Initial UI render
+        document.addEventListener('DOMContentLoaded', () => {
+            updateUI();
+        });
+    </script>
+</body>
+</html>
